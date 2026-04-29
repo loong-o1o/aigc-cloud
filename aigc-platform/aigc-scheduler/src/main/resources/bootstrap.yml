@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: aigc-scheduler
+  cloud:
+    nacos:
+      # Nacos服务发现
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        metadata:
+          version: 1.0.0
+          type: scheduler
+      # Nacos配置中心
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        file-extension: yml
+        # 共享配置
+        shared-configs:
+          - data-id: aigc-common.yml
+            group: ${NACOS_GROUP:DEFAULT_GROUP}
+            refresh: true
+        # 扩展配置
+        extension-configs:
+          - data-id: aigc-scheduler-${spring.profiles.active}.yml
+            group: ${NACOS_GROUP:DEFAULT_GROUP}
+            refresh: true

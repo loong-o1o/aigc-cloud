@@ -1,0 +1,132 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: aigc-scheduler
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # Nacos Config Import
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+      config:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+        file-extension: yaml
+
+    # LoadBalancer 懒加载配置（避免启动时依赖其他服务）
+    loadbalancer:
+      lazy-load:
+        enabled: true
+
+  # Redis配置（分布式锁）
+  data:
+    redis:
+      host: ${REDIS_HOST:172.16.31.7}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+          max-wait: -1ms
+
+# Feign 懒加载配置
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 10000
+  # 启用懒加载，避免启动时创建 Feign Client 失败
+  lazy-load:
+    enabled: true
+
+# XXL-JOB 执行器配置
+xxl:
+  job:
+    # 调度中心地址（多个用逗号分隔）
+    admin:
+      addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://172.16.31.7:8180/xxl-job-admin}
+    # 执行器通讯 TOKEN（与调度中心保持一致）
+    accessToken: ${XXL_JOB_ACCESS_TOKEN:default_token}
+    executor:
+      # 执行器AppName（需在调度中心注册）
+      appname: aigc-scheduler-executor
+      # 执行器注册地址（自动获取IP，可指定）
+      address:
+      # 执行器IP（自动获取）
+      ip:
+      # 执行器端口（与调度中心通讯）
+      port: 9999
+      # 执行器日志路径
+      logpath: ${XXL_JOB_LOG_PATH:./logs/xxl-job}
+      # 日志保留天数
+      logretentiondays: 30
+
+# 分布式锁配置
+distributed-lock:
+  # 锁默认超时时间（秒）
+  default-timeout: 300
+  # 锁续期间隔（秒）
+  renew-interval: 100
+  # 锁Key前缀
+  key-prefix: "aigc:scheduler:lock:"
+
+# 任务配置
+job:
+  billing:
+    # 日结执行时间（每天凌晨1点）
+    daily-cron: "0 0 1 * * ?"
+    # 月结执行时间（每月1号凌晨2点）
+    monthly-cron: "0 0 2 1 * ?"
+    # 配额重置执行时间（每月1号凌晨3点）
+    quota-reset-cron: "0 0 3 1 * ?"
+  task:
+    # 超时扫描间隔（分钟）
+    timeout-scan-interval: 5
+    # 任务超时阈值（分钟）
+    timeout-threshold: 30
+    # 僵尸任务清理间隔（小时）
+    zombie-clean-interval: 1
+    # 历史数据归档保留天数
+    archive-retention-days: 90
+  model:
+    # 健康检查间隔（分钟）
+    health-check-interval: 5
+    # 熔断探测间隔（秒）
+    circuit-breaker-probe-interval: 30
+  report:
+    # 日报生成时间（每天凌晨6点）
+    daily-cron: "0 0 6 * * ?"
+    # 周报生成时间（每周一凌晨7点）
+    weekly-cron: "0 0 7 ? * MON"
+
+# Actuator端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# 日志配置
+logging:
+  level:
+    com.aigc.scheduler: INFO
+    com.xxl.job: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId}] %logger{36} - %msg%n"

@@ -1,0 +1,70 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: aigc-business
+
+  # Nacos Config Import
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:172.16.31.7}:${MYSQL_PORT:3306}/aigc_business?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  data:
+    redis:
+      host: ${REDIS_HOST:172.16.31.7}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 4
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+      config:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+        file-extension: yaml
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.aigc.business.domain
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# JWT 配置
+aigc:
+  jwt:
+    secret: ${JWT_SECRET:aigc-platform-default-secret-key-change-in-production}
+    expire-seconds: 86400
+  # 下游服务名（Nacos 注册名）
+  services:
+    model: aigc-model
+    task: aigc-task
+    billing: aigc-billing
+    file: aigc-file
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.aigc.business: INFO

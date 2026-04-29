@@ -1,0 +1,80 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: aigc-model
+
+  # Nacos Config Import
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+
+  # MySQL 数据源
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:172.16.31.7}:${MYSQL_PORT:3306}/aigc_model?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Redis 和 MongoDB
+  data:
+    redis:
+      host: ${REDIS_HOST:172.16.31.7}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 1
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+    mongodb:
+      uri: mongodb://${MONGO_USERNAME:root}:${MONGO_PASSWORD:root}@${MONGO_HOST:172.16.31.7}:${MONGO_PORT:27017}/aigc_model_log?authSource=admin
+      auto-index-creation: true
+
+  # Nacos
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+      config:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+        file-extension: yaml
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.aigc.model.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# 日志
+logging:
+  level:
+    com.aigc.model: INFO
+    org.springframework.data.mongodb: WARN

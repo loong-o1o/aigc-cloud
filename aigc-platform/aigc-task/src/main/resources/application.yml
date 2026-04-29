@@ -1,0 +1,82 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: aigc-task
+
+  # Nacos Config Import
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:172.16.31.7}:${MYSQL_PORT:3306}/aigc_task?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  data:
+    redis:
+      host: ${REDIS_HOST:172.16.31.7}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 2
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:172.16.31.7}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 5
+        concurrency: 2
+        max-concurrency: 10
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+      config:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+        file-extension: yaml
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.aigc.task.domain
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# aigc-model 服务名（Nacos 注册名）
+aigc:
+  model:
+    service-name: aigc-model
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.aigc.task: INFO

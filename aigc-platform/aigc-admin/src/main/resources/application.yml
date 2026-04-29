@@ -1,0 +1,71 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: aigc-admin
+
+  # Nacos Config Import
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:172.16.31.7}:${MYSQL_PORT:3306}/aigc_admin?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 3
+
+  data:
+    redis:
+      host: ${REDIS_HOST:172.16.31.7}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 5
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+      config:
+        server-addr: ${NACOS_ADDR:172.16.31.7:8848}
+        namespace: ${NACOS_NAMESPACE:b2ce615a-831f-48b0-b20a-51a13b2bac7b}
+        file-extension: yaml
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.aigc.admin.domain
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 管理员 JWT 配置（独立 secret，与 C 端隔离）
+aigc:
+  admin:
+    jwt:
+      secret: ${ADMIN_JWT_SECRET:aigc-admin-secret-key-change-in-production}
+      expire-seconds: 28800  # 8小时
+  # 下游服务地址（Nacos lb:// 前缀）
+  services:
+    model-url: http://aigc-model
+    task-url: http://aigc-task
+    billing-url: http://aigc-billing
+    business-url: http://aigc-business
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.aigc.admin: INFO
